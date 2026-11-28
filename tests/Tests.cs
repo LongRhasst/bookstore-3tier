@@ -27,6 +27,7 @@ namespace BookStore.Tests
             Run("Hết hàng thì hủy cả hóa đơn", SaleRollback);
             Run("Báo cáo doanh thu, tồn kho, bán chạy", Reports);
             Run("Dữ liệu tiếng Việt và chuỗi chứa dấu nháy", Unicode);
+            Run("Giới hạn độ dài dữ liệu", Lengths);
 
             Console.WriteLine();
             Console.WriteLine("Kết quả: {0} đạt, {1} lỗi", passed, failed);
@@ -39,7 +40,7 @@ namespace BookStore.Tests
             string path = Path.Combine(Path.GetTempPath(), "bookstore_test_" + Guid.NewGuid().ToString("N") + ".db");
             try
             {
-                test(new AppServices(path, scripts));
+                test(AppServices.ForSqlite(path, scripts));
                 passed++;
                 Console.WriteLine("[ĐẠT] " + name);
             }
@@ -231,6 +232,15 @@ namespace BookStore.Tests
             Check(app.Reports.Stock(int.MaxValue).Count == 7, "tồn toàn bộ");
             var low = app.Reports.Stock(5);
             Check(low.Count == 2 && low[0].Code == "TN001" && low[1].StockValue == 4 * 60000, "sắp hết");
+        }
+
+        private static void Lengths(AppServices app)
+        {
+            app.Auth.Login("admin", "admin123");
+            Rejects(() => app.Books.Add(new Book { Code = new string('A', 21), Title = "x", CategoryId = 1 }), "mã quá dài");
+            Rejects(() => app.Books.AddCategory(new string('a', 101)), "thể loại quá dài");
+            Rejects(() => app.Sales.Checkout(new string('a', 101), new[] { Line(1, 1) }, "CARD", 0), "tên khách quá dài");
+            app.Books.AddCategory(new string('a', 100));
         }
 
         private static void Unicode(AppServices app)

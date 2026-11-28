@@ -10,11 +10,12 @@ if not exist bin\sql mkdir bin\sql
 set OPT=/nologo /codepage:65001 /warn:4
 
 "%CSC%" %OPT% /target:library /out:bin\BookStore.DTO.dll src\BookStore.DTO\*.cs || exit /b 1
-"%CSC%" %OPT% /target:library /out:bin\BookStore.DAL.dll /r:bin\BookStore.DTO.dll src\BookStore.DAL\*.cs || exit /b 1
+"%CSC%" %OPT% /target:library /out:bin\BookStore.DAL.dll /r:bin\BookStore.DTO.dll /r:System.Data.dll src\BookStore.DAL\*.cs || exit /b 1
 "%CSC%" %OPT% /target:library /out:bin\BookStore.BLL.dll /r:bin\BookStore.DTO.dll /r:bin\BookStore.DAL.dll src\BookStore.BLL\*.cs || exit /b 1
 rem GUI chi tham chieu BLL va DTO, khong goi thang DAL
-"%CSC%" %OPT% /target:winexe /out:bin\BookStore.exe /r:bin\BookStore.DTO.dll /r:bin\BookStore.BLL.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll src\BookStore.GUI\*.cs || exit /b 1
+"%CSC%" %OPT% /target:winexe /out:bin\BookStore.exe /r:bin\BookStore.DTO.dll /r:bin\BookStore.BLL.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Configuration.dll src\BookStore.GUI\*.cs || exit /b 1
 copy /y database\sqlite\*.sql bin\sql >nul
+copy /y src\BookStore.GUI\App.config bin\BookStore.exe.config >nul
 echo Build OK: bin\BookStore.exe
 
 if /i "%1"=="test" (

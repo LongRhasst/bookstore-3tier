@@ -1,7 +1,18 @@
 # Hệ thống quản lý cửa hàng sách (C#, kiến trúc 3 tầng)
 
 ## Chạy chương trình
-Yêu cầu Windows 10/11. Không cần cài thêm gì.
+Yêu cầu Windows 10/11.
+
+### Kết nối SQL Server (mặc định)
+1. Cài SQL Server (ví dụ bản Express) và SSMS.
+2. Mở `database\BookStore_SQLServer.sql` trong SSMS, chạy một lần.
+3. Sửa `Server=` trong `src\BookStore.GUI\App.config` cho đúng tên máy chủ, rồi build lại.
+   (Hoặc sửa trực tiếp `bin\BookStore.exe.config`; lần build sau sẽ ghi đè.)
+
+### Chạy không cần SQL Server
+Đặt `connectionString=""` trong `App.config`: chương trình dùng SQLite, không cần cài gì thêm.
+
+### Lệnh
 
 ```
 build.bat run     biên dịch và mở chương trình
@@ -18,20 +29,20 @@ Giao diện được dựng bằng code nên không kéo thả được trong De
 | kho | kho123 | Nhân viên kho |
 | banhang | banhang123 | Nhân viên bán hàng |
 
-Lần chạy đầu tạo `bookstore.db` cạnh tệp exe. Xóa tệp này để nạp lại dữ liệu mẫu.
+Ở chế độ SQLite, lần chạy đầu tạo `bookstore.db` cạnh tệp exe. Xóa tệp này để nạp lại dữ liệu mẫu.
 
 ## Cấu trúc
 ```
 src/BookStore.GUI   Tầng trình bày (Windows Forms)
 src/BookStore.BLL   Tầng nghiệp vụ, phân quyền
-src/BookStore.DAL   Tầng dữ liệu (SQLite qua winsqlite3.dll)
+src/BookStore.DAL   Tầng dữ liệu (SQL Server hoặc SQLite)
 src/BookStore.DTO   Đối tượng dùng chung
-database/BookStore_SQLServer.sql   Script SQL Server (nộp bài)
-database/sqlite/                   schema.sql, seed.sql (chương trình sử dụng)
+database/BookStore_SQLServer.sql   Script SQL Server
+database/sqlite/                   schema.sql, seed.sql (chế độ SQLite và kiểm thử)
 tests/                             Kiểm thử
 docs/                              Báo cáo
 ```
 
 ## Lưu ý
-- Chương trình chạy bằng SQLite. Script SQL Server **chưa được chạy hay kiểm tra cú pháp trên SQL Server**.
+- Kiểm thử chỉ chạy trên SQLite. Phần kết nối và script SQL Server **chưa được chạy thử trên SQL Server thật**.
 - Mã nguồn dùng cú pháp C# 5 để biên dịch được bằng trình biên dịch có sẵn trong Windows.

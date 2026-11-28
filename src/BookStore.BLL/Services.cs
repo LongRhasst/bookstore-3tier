@@ -10,10 +10,18 @@ namespace BookStore.BLL
         public const long MaxMoney = 1000000000L;
         public const int MaxQuantity = 100000;
 
-        public static string Required(string value, string field)
+        public static string Required(string value, string field, int maxLength)
         {
             if (string.IsNullOrWhiteSpace(value)) throw new BusinessException(field + " không được để trống.");
-            return value.Trim();
+            return Optional(value, field, maxLength);
+        }
+
+        /// <summary>Độ dài tối đa khớp với cột trong script SQL Server.</summary>
+        public static string Optional(string value, string field, int maxLength)
+        {
+            string text = (value ?? "").Trim();
+            if (text.Length > maxLength) throw new BusinessException(field + " tối đa " + maxLength + " ký tự.");
+            return text;
         }
 
         public static void Money(long value, string field)
@@ -101,10 +109,10 @@ namespace BookStore.BLL
 
         private static void Check(Book b)
         {
-            b.Code = Validate.Required(b.Code, "Mã sách").ToUpperInvariant();
-            b.Title = Validate.Required(b.Title, "Tên sách");
-            b.Author = (b.Author ?? "").Trim();
-            b.Publisher = (b.Publisher ?? "").Trim();
+            b.Code = Validate.Required(b.Code, "Mã sách", 20).ToUpperInvariant();
+            b.Title = Validate.Required(b.Title, "Tên sách", 200);
+            b.Author = Validate.Optional(b.Author, "Tác giả", 100);
+            b.Publisher = Validate.Optional(b.Publisher, "Nhà xuất bản", 100);
             if (b.CategoryId <= 0) throw new BusinessException("Chưa chọn thể loại.");
         }
 
@@ -143,14 +151,14 @@ namespace BookStore.BLL
         public int AddCategory(string name)
         {
             session.Require(Permission.ManageBooks);
-            string n = Validate.Required(name, "Tên thể loại");
+            string n = Validate.Required(name, "Tên thể loại", 100);
             return Validate.Save(() => categories.Add(n), "Thể loại đã tồn tại.");
         }
 
         public void RenameCategory(int id, string name)
         {
             session.Require(Permission.ManageBooks);
-            string n = Validate.Required(name, "Tên thể loại");
+            string n = Validate.Required(name, "Tên thể loại", 100);
             Validate.Save(() => { categories.Rename(id, n); return 0; }, "Thể loại đã tồn tại.");
         }
 
@@ -182,9 +190,9 @@ namespace BookStore.BLL
         public int AddSupplier(Supplier s)
         {
             session.Require(Permission.ImportStock);
-            s.Name = Validate.Required(s.Name, "Tên nhà cung cấp");
-            s.Phone = (s.Phone ?? "").Trim();
-            s.Address = (s.Address ?? "").Trim();
+            s.Name = Validate.Required(s.Name, "Tên nhà cung cấp", 150);
+            s.Phone = Validate.Optional(s.Phone, "Điện thoại", 20);
+            s.Address = Validate.Optional(s.Address, "Địa chỉ", 200);
             return Validate.Save(() => suppliers.Add(s), "Nhà cung cấp đã tồn tại.");
         }
 
@@ -255,7 +263,7 @@ namespace BookStore.BLL
             var invoice = new Invoice
             {
                 UserId = user.UserId, UserName = user.FullName,
-                CustomerName = string.IsNullOrWhiteSpace(customerName) ? "Khách lẻ" : customerName.Trim(),
+                CustomerName = string.IsNullOrWhiteSpace(customerName) ? "Khách lẻ" : Validate.Optional(customerName, "Tên khách hàng", 100),
                 CreatedAt = DateTime.Now, Lines = lines, TotalAmount = total,
                 PaymentMethod = paymentMethod, AmountPaid = amountPaid, ChangeAmount = amountPaid - total
             };
@@ -327,8 +335,8 @@ namespace BookStore.BLL
             session.Require(Permission.ManageUsers);
             var user = new User
             {
-                Username = Validate.Required(username, "Tên đăng nhập"),
-                FullName = Validate.Required(fullName, "Họ tên"),
+                Username = Validate.Required(username, "Tên đăng nhập", 50),
+                FullName = Validate.Required(fullName, "Họ tên", 100),
                 Role = role, IsActive = true
             };
             Validate.Password(password);
@@ -344,7 +352,7 @@ namespace BookStore.BLL
             if (user == null) throw new BusinessException("Không tìm thấy người dùng.");
             if (userId == me.UserId && (role != Role.Admin || !isActive))
                 throw new BusinessException("Không thể tự khóa hoặc tự bỏ quyền quản trị của mình.");
-            user.FullName = Validate.Required(fullName, "Họ tên");
+            user.FullName = Validate.Required(fullName, "Họ tên", 100);
             user.Role = role;
             user.IsActive = isActive;
             bool reset = !string.IsNullOrEmpty(newPassword);
@@ -365,10 +373,24 @@ namespace BookStore.BLL
         public ReportService Reports { get; private set; }
         public UserService Users { get; private set; }
 
-        public AppServices(string databasePath, string scriptFolder)
+        /// <summary>Dùng tệp SQLite, tự tạo từ script nếu chưa có.</summary>
+        public static AppServices ForSqlite(string databasePath, string scriptFolder)
         {
-            var database = new Database(databasePath);
+            var database = Database.Sqlite(databasePath);
             database.EnsureCreated(scriptFolder);
+            return new AppServices(database);
+        }
+
+        /// <summary>Dùng SQL Server đã được tạo bằng BookStore_SQLServer.sql.</summary>
+        public static AppServices ForSqlServer(string connectionString)
+        {
+            var database = Database.SqlServer(connectionString);
+            database.CheckSqlServer();
+            return new AppServices(database);
+        }
+
+        private AppServices(Database database)
+        {
             Session = new Session();
             var userDal = new UserDal(database);
             var bookDal = new BookDal(database);

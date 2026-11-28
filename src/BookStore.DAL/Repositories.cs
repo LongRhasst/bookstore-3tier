@@ -338,13 +338,16 @@ namespace BookStore.DAL
         public List<RevenueRow> Revenue(DateTime from, DateTime toExclusive, bool byMonth)
         {
             int length = byMonth ? 7 : 10;
+            string period = Database.IsSqlServer
+                ? "CONVERT(CHAR(" + length + "), CreatedAt, 23)"
+                : "substr(CreatedAt, 1, " + length + ")";
             return Query(
-                "SELECT substr(CreatedAt, 1, ?) AS Period, COUNT(*) AS Cnt, SUM(TotalAmount) AS Revenue " +
-                "FROM Invoices WHERE CreatedAt >= ? AND CreatedAt < ? GROUP BY 1 ORDER BY 1",
+                "SELECT " + period + " AS Period, COUNT(*) AS Cnt, SUM(TotalAmount) AS Revenue " +
+                "FROM Invoices WHERE CreatedAt >= ? AND CreatedAt < ? GROUP BY " + period + " ORDER BY Period",
                 delegate(Row r)
                 {
                     return new RevenueRow { Period = r.Text("Period"), InvoiceCount = r.Int("Cnt"), Revenue = r.Long("Revenue") };
-                }, length, from, toExclusive);
+                }, from, toExclusive);
         }
 
         public List<StockRow> Stock(int maxQuantity)
@@ -365,11 +368,14 @@ namespace BookStore.DAL
 
         public List<BestSellerRow> BestSellers(DateTime from, DateTime toExclusive, int top)
         {
+            bool mssql = Database.IsSqlServer;
+            object[] args = mssql ? new object[] { top, from, toExclusive } : new object[] { from, toExclusive, top };
             return Query(
-                "SELECT b.Code, b.Title, SUM(d.Quantity) AS Sold, SUM(d.Quantity * d.UnitPrice) AS Revenue " +
+                "SELECT " + (mssql ? "TOP (?) " : "") +
+                "b.Code, b.Title, SUM(d.Quantity) AS Sold, SUM(d.Quantity * d.UnitPrice) AS Revenue " +
                 "FROM InvoiceDetails d JOIN Invoices i ON i.InvoiceId = d.InvoiceId JOIN Books b ON b.BookId = d.BookId " +
                 "WHERE i.CreatedAt >= ? AND i.CreatedAt < ? GROUP BY b.BookId, b.Code, b.Title " +
-                "ORDER BY Sold DESC, Revenue DESC, b.Code LIMIT ?",
+                "ORDER BY Sold DESC, Revenue DESC, b.Code" + (mssql ? "" : " LIMIT ?"),
                 delegate(Row r)
                 {
                     return new BestSellerRow
@@ -377,7 +383,7 @@ namespace BookStore.DAL
                         Code = r.Text("Code"), Title = r.Text("Title"),
                         SoldQuantity = r.Int("Sold"), Revenue = r.Long("Revenue")
                     };
-                }, from, toExclusive, top);
+                }, args);
         }
     }
 }

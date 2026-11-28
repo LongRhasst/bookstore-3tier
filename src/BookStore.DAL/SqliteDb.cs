@@ -9,8 +9,19 @@ namespace BookStore.DAL
     public class DataException : Exception
     {
         public int Code { get; private set; }
+        public const int Constraint = 19;
         public DataException(int code, string message) : base(message) { Code = code; }
-        public bool IsConstraintViolation { get { return (Code & 0xFF) == 19; } }
+        public bool IsConstraintViolation { get { return (Code & 0xFF) == Constraint; } }
+    }
+
+    /// <summary>Phần chung của hai hệ CSDL. Câu lệnh dùng dấu ? cho tham số theo vị trí.</summary>
+    public interface IDb : IDisposable
+    {
+        int Execute(string sql, params object[] args);
+        int Insert(string sql, params object[] args);
+        List<T> Query<T>(string sql, Func<Row, T> map, params object[] args);
+        long Scalar(string sql, params object[] args);
+        void InTransaction(Action action);
     }
 
     /// <summary>Một dòng kết quả truy vấn.</summary>
@@ -25,6 +36,8 @@ namespace BookStore.DAL
         public int Int(string name) { return (int)Long(name); }
         public DateTime Date(string name)
         {
+            // SQL Server trả về DateTime, SQLite trả về chuỗi
+            if (values[name] is DateTime) return (DateTime)values[name];
             return DateTime.ParseExact(Text(name), SqliteDb.DateFormat, CultureInfo.InvariantCulture);
         }
     }
@@ -33,7 +46,7 @@ namespace BookStore.DAL
     /// Lớp truy cập SQLite tối giản, gọi thẳng thư viện winsqlite3.dll có sẵn trong Windows 10/11
     /// nên không cần cài thêm gói nào. Tham số truyền theo vị trí (dấu ?).
     /// </summary>
-    public sealed class SqliteDb : IDisposable
+    public sealed class SqliteDb : IDb
     {
         public const string DateFormat = "yyyy-MM-dd HH:mm:ss";
 

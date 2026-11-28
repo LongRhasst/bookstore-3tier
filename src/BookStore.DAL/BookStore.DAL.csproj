@@ -24,6 +24,7 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Data" />
     <ProjectReference Include="..\BookStore.DTO\BookStore.DTO.csproj"><Project>{BE336D90-1C30-5C58-80EE-860DFFB5802B}</Project><Name>BookStore.DTO</Name></ProjectReference>
     <Compile Include="*.cs" />
   </ItemGroup>

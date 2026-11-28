@@ -1,4 +1,5 @@
 using System;
+using System.Configuration;
 using System.IO;
 using System.Windows.Forms;
 using BookStore.BLL;
@@ -16,8 +17,7 @@ namespace BookStore.GUI
             Application.ThreadException += (s, e) => Ui.ShowError(e.Exception);
             try
             {
-                string dir = AppDomain.CurrentDomain.BaseDirectory;
-                var app = new AppServices(Path.Combine(dir, "bookstore.db"), Path.Combine(dir, "sql"));
+                var app = CreateServices();
                 while (true)
                 {
                     using (var login = new LoginForm(app))
@@ -31,6 +31,16 @@ namespace BookStore.GUI
                 }
             }
             catch (Exception ex) { Ui.ShowError(ex); }
+        }
+
+        /// <summary>Có chuỗi kết nối "BookStore" thì dùng SQL Server, để trống thì dùng SQLite.</summary>
+        private static AppServices CreateServices()
+        {
+            var setting = ConfigurationManager.ConnectionStrings["BookStore"];
+            if (setting != null && !string.IsNullOrWhiteSpace(setting.ConnectionString))
+                return AppServices.ForSqlServer(setting.ConnectionString);
+            string dir = AppDomain.CurrentDomain.BaseDirectory;
+            return AppServices.ForSqlite(Path.Combine(dir, "bookstore.db"), Path.Combine(dir, "sql"));
         }
     }
 }
