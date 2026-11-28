@@ -1,0 +1,35 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio 14
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BookStore.GUI", "src\BookStore.GUI\BookStore.GUI.csproj", "{9D71AD35-7151-5D71-8CBE-EFAD07BBC30B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BookStore.BLL", "src\BookStore.BLL\BookStore.BLL.csproj", "{683A32CC-81AE-55CC-964A-DB7D581F07B4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BookStore.DAL", "src\BookStore.DAL\BookStore.DAL.csproj", "{F2C6A721-00AA-5C5B-A80E-E76C39A63274}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BookStore.DTO", "src\BookStore.DTO\BookStore.DTO.csproj", "{BE336D90-1C30-5C58-80EE-860DFFB5802B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{BE336D90-1C30-5C58-80EE-860DFFB5802B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BE336D90-1C30-5C58-80EE-860DFFB5802B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BE336D90-1C30-5C58-80EE-860DFFB5802B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BE336D90-1C30-5C58-80EE-860DFFB5802B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F2C6A721-00AA-5C5B-A80E-E76C39A63274}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F2C6A721-00AA-5C5B-A80E-E76C39A63274}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F2C6A721-00AA-5C5B-A80E-E76C39A63274}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F2C6A721-00AA-5C5B-A80E-E76C39A63274}.Release|Any CPU.Build.0 = Release|Any CPU
+		{683A32CC-81AE-55CC-964A-DB7D581F07B4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{683A32CC-81AE-55CC-964A-DB7D581F07B4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{683A32CC-81AE-55CC-964A-DB7D581F07B4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{683A32CC-81AE-55CC-964A-DB7D581F07B4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9D71AD35-7151-5D71-8CBE-EFAD07BBC30B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9D71AD35-7151-5D71-8CBE-EFAD07BBC30B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9D71AD35-7151-5D71-8CBE-EFAD07BBC30B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9D71AD35-7151-5D71-8CBE-EFAD07BBC30B}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
