@@ -1,22 +1,22 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using BookStore.BLL;
 using BookStore.DTO;
 
 namespace BookStore.Tests
 {
-    /// <summary>Kiểm thử tầng BLL + DAL trên tệp SQLite tạm. Tham số: thư mục chứa schema.sql, seed.sql.</summary>
+    /// <summary>Kiểm thử tầng BLL + DAL trên các CSDL SQL Server tạm.</summary>
     internal static class Tests
     {
         private static int passed, failed;
-        private static string scripts;
+        private static string scriptPath;
 
         private static int Main(string[] args)
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
-            scripts = args[0];
+            if (args.Length == 0) throw new ArgumentException("Thiếu đường dẫn BookStore_SQLServer.sql.");
+            scriptPath = args[0];
 
             Run("Đăng nhập đúng/sai", Login);
             Run("Phân quyền theo vai trò", Permissions);
@@ -34,13 +34,13 @@ namespace BookStore.Tests
             return failed == 0 ? 0 : 1;
         }
 
-        /// <summary>Mỗi ca kiểm thử dùng một CSDL mới.</summary>
+        /// <summary>Mỗi ca kiểm thử dùng một CSDL SQL Server mới, được xóa sau khi chạy.</summary>
         private static void Run(string name, Action<AppServices> test)
         {
-            string path = Path.Combine(Path.GetTempPath(), "bookstore_test_" + Guid.NewGuid().ToString("N") + ".db");
             try
             {
-                test(AppServices.ForSqlite(path, scripts));
+                using (var database = SqlServerTestDatabase.Create(scriptPath))
+                    test(AppServices.ForSqlServer(database.ConnectionString));
                 passed++;
                 Console.WriteLine("[ĐẠT] " + name);
             }
@@ -49,7 +49,6 @@ namespace BookStore.Tests
                 failed++;
                 Console.WriteLine("[LỖI] " + name + ": " + ex.Message);
             }
-            finally { if (File.Exists(path)) File.Delete(path); }
         }
 
         private static void Check(bool condition, string what)
@@ -141,6 +140,16 @@ namespace BookStore.Tests
 
             Check(app.Books.Search("TIẾNG ANH", 0).Count == 1, "tìm không phân biệt hoa thường có dấu");
             Check(app.Books.Search("", cat).Count == 1, "lọc theo thể loại");
+
+            int oldCategoryId = cat;
+            cat += 1000;
+            app.Books.UpdateCategory(oldCategoryId, cat, "Ngoại ngữ mới");
+            Check(app.Books.Categories().Any(c => c.CategoryId == cat && c.Name == "Ngoại ngữ mới"),
+                "sửa mã và tên thể loại");
+            Check(BookByCode(app, "NN001").CategoryId == cat, "sửa mã thể loại phải giữ liên kết sách");
+            Check(app.Books.Search("", oldCategoryId).Count == 0 && app.Books.Search("", cat).Count == 1,
+                "lọc theo mã thể loại mới");
+            Rejects(() => app.Books.UpdateCategory(cat, 0, "Sai"), "mã thể loại không hợp lệ");
 
             app.Books.Delete(id);
             Check(app.Books.Search("", cat).Count == 0, "đã xóa");

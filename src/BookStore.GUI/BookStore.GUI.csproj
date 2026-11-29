@@ -27,11 +27,62 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Configuration" />
-    <ProjectReference Include="..\BookStore.DTO\BookStore.DTO.csproj"><Project>{BE336D90-1C30-5C58-80EE-860DFFB5802B}</Project><Name>BookStore.DTO</Name></ProjectReference>
-    <ProjectReference Include="..\BookStore.BLL\BookStore.BLL.csproj"><Project>{683A32CC-81AE-55CC-964A-DB7D581F07B4}</Project><Name>BookStore.BLL</Name></ProjectReference>
-    <Compile Include="*.cs" />
+    <ProjectReference Include="..\BookStore.DTO\BookStore.DTO.csproj">
+      <Project>{BE336D90-1C30-5C58-80EE-860DFFB5802B}</Project>
+      <Name>BookStore.DTO</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\BookStore.BLL\BookStore.BLL.csproj">
+      <Project>{683A32CC-81AE-55CC-964A-DB7D581F07B4}</Project>
+      <Name>BookStore.BLL</Name>
+    </ProjectReference>
+    <Compile Include="Program.cs" />
+    <Compile Include="Ui.cs" />
+    <Compile Include="ViewBase.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="AdminViews.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="TradeViews.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="LoginForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="LoginForm.Designer.cs">
+      <DependentUpon>LoginForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="MainForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="MainForm.Designer.cs">
+      <DependentUpon>MainForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="BooksView.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="BooksView.Designer.cs">
+      <DependentUpon>BooksView.cs</DependentUpon>
+    </Compile>
+    <Compile Include="CategoriesForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="CategoriesForm.Designer.cs">
+      <DependentUpon>CategoriesForm.cs</DependentUpon>
+    </Compile>
+    <EmbeddedResource Include="LoginForm.resx">
+      <DependentUpon>LoginForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="MainForm.resx">
+      <DependentUpon>MainForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="BooksView.resx">
+      <DependentUpon>BooksView.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="CategoriesForm.resx">
+      <DependentUpon>CategoriesForm.cs</DependentUpon>
+    </EmbeddedResource>
     <None Include="App.config" />
-    <Content Include="..\..\database\sqlite\*.sql"><Link>sql\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

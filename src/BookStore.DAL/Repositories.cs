@@ -86,7 +86,34 @@ namespace BookStore.DAL
         }
 
         public int Add(string name) { return Insert("INSERT INTO Categories(Name) VALUES(?)", name); }
-        public void Rename(int id, string name) { Execute("UPDATE Categories SET Name = ? WHERE CategoryId = ?", name, id); }
+
+        public void Update(int oldId, int newId, string name)
+        {
+            using (var db = Database.Open())
+            {
+                db.InTransaction(delegate
+                {
+                    if (db.Scalar("SELECT COUNT(*) AS v FROM Categories WHERE CategoryId = ?", oldId) == 0)
+                        throw new DataException(0, "Không tìm thấy thể loại.");
+
+                    if (oldId == newId)
+                    {
+                        db.Execute("UPDATE Categories SET Name = ? WHERE CategoryId = ?", name, oldId);
+                        return;
+                    }
+
+                    db.Execute("SET IDENTITY_INSERT dbo.Categories ON");
+                    try
+                    {
+                        db.Execute("INSERT INTO dbo.Categories(CategoryId, Name) VALUES(?, ?)", newId, name);
+                        db.Execute("UPDATE dbo.Books SET CategoryId = ? WHERE CategoryId = ?", newId, oldId);
+                        db.Execute("DELETE FROM dbo.Categories WHERE CategoryId = ?", oldId);
+                    }
+                    finally { db.Execute("SET IDENTITY_INSERT dbo.Categories OFF"); }
+                });
+            }
+        }
+
         public void Delete(int id) { Execute("DELETE FROM Categories WHERE CategoryId = ?", id); }
 
         public bool HasBooks(int id)
@@ -118,7 +145,7 @@ namespace BookStore.DAL
         {
             var all = Query(Select + " AND (? = 0 OR b.CategoryId = ?) ORDER BY b.Code", Map, categoryId, categoryId);
             if (string.IsNullOrWhiteSpace(keyword)) return all;
-            // Lọc ở C# vì LIKE của SQLite không phân biệt hoa/thường được với chữ có dấu
+            // Lọc trong C# để tìm kiếm không phân biệt hoa/thường với chữ có dấu.
             string k = keyword.Trim();
             return all.FindAll(delegate(Book b)
             {
@@ -338,9 +365,7 @@ namespace BookStore.DAL
         public List<RevenueRow> Revenue(DateTime from, DateTime toExclusive, bool byMonth)
         {
             int length = byMonth ? 7 : 10;
-            string period = Database.IsSqlServer
-                ? "CONVERT(CHAR(" + length + "), CreatedAt, 23)"
-                : "substr(CreatedAt, 1, " + length + ")";
+            string period = "CONVERT(CHAR(" + length + "), CreatedAt, 23)";
             return Query(
                 "SELECT " + period + " AS Period, COUNT(*) AS Cnt, SUM(TotalAmount) AS Revenue " +
                 "FROM Invoices WHERE CreatedAt >= ? AND CreatedAt < ? GROUP BY " + period + " ORDER BY Period",
@@ -368,14 +393,11 @@ namespace BookStore.DAL
 
         public List<BestSellerRow> BestSellers(DateTime from, DateTime toExclusive, int top)
         {
-            bool mssql = Database.IsSqlServer;
-            object[] args = mssql ? new object[] { top, from, toExclusive } : new object[] { from, toExclusive, top };
             return Query(
-                "SELECT " + (mssql ? "TOP (?) " : "") +
-                "b.Code, b.Title, SUM(d.Quantity) AS Sold, SUM(d.Quantity * d.UnitPrice) AS Revenue " +
+                "SELECT TOP (?) b.Code, b.Title, SUM(d.Quantity) AS Sold, SUM(d.Quantity * d.UnitPrice) AS Revenue " +
                 "FROM InvoiceDetails d JOIN Invoices i ON i.InvoiceId = d.InvoiceId JOIN Books b ON b.BookId = d.BookId " +
                 "WHERE i.CreatedAt >= ? AND i.CreatedAt < ? GROUP BY b.BookId, b.Code, b.Title " +
-                "ORDER BY Sold DESC, Revenue DESC, b.Code" + (mssql ? "" : " LIMIT ?"),
+                "ORDER BY Sold DESC, Revenue DESC, b.Code",
                 delegate(Row r)
                 {
                     return new BestSellerRow
@@ -383,7 +405,7 @@ namespace BookStore.DAL
                         Code = r.Text("Code"), Title = r.Text("Title"),
                         SoldQuantity = r.Int("Sold"), Revenue = r.Long("Revenue")
                     };
-                }, args);
+                }, top, from, toExclusive);
         }
     }
 }

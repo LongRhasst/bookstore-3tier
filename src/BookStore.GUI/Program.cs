@@ -1,6 +1,5 @@
 using System;
 using System.Configuration;
-using System.IO;
 using System.Windows.Forms;
 using BookStore.BLL;
 
@@ -17,30 +16,19 @@ namespace BookStore.GUI
             Application.ThreadException += (s, e) => Ui.ShowError(e.Exception);
             try
             {
-                var app = CreateServices();
-                while (true)
-                {
-                    using (var login = new LoginForm(app))
-                        if (login.ShowDialog() != DialogResult.OK) return;
-                    using (var main = new MainForm(app))
-                    {
-                        Application.Run(main);
-                        if (!main.LogoutRequested) return;
-                    }
-                    app.Auth.Logout();
-                }
+                using (var main = new MainForm(CreateServices()))
+                    Application.Run(main);
             }
             catch (Exception ex) { Ui.ShowError(ex); }
         }
 
-        /// <summary>Có chuỗi kết nối "BookStore" thì dùng SQL Server, để trống thì dùng SQLite.</summary>
+        /// <summary>Ứng dụng yêu cầu SQL Server đã được khởi tạo bằng BookStore_SQLServer.sql.</summary>
         private static AppServices CreateServices()
         {
             var setting = ConfigurationManager.ConnectionStrings["BookStore"];
-            if (setting != null && !string.IsNullOrWhiteSpace(setting.ConnectionString))
-                return AppServices.ForSqlServer(setting.ConnectionString);
-            string dir = AppDomain.CurrentDomain.BaseDirectory;
-            return AppServices.ForSqlite(Path.Combine(dir, "bookstore.db"), Path.Combine(dir, "sql"));
+            if (setting == null || string.IsNullOrWhiteSpace(setting.ConnectionString))
+                throw new InvalidOperationException("Thiếu chuỗi kết nối SQL Server 'BookStore' trong BookStore.exe.config.");
+            return AppServices.ForSqlServer(setting.ConnectionString);
         }
     }
 }

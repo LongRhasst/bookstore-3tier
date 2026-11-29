@@ -157,9 +157,15 @@ namespace BookStore.BLL
 
         public void RenameCategory(int id, string name)
         {
+            UpdateCategory(id, id, name);
+        }
+
+        public void UpdateCategory(int oldId, int newId, string name)
+        {
             session.Require(Permission.ManageBooks);
+            if (newId <= 0) throw new BusinessException("Mã thể loại phải lớn hơn 0.");
             string n = Validate.Required(name, "Tên thể loại", 100);
-            Validate.Save(() => { categories.Rename(id, n); return 0; }, "Thể loại đã tồn tại.");
+            Validate.Save(() => { categories.Update(oldId, newId, n); return 0; }, "Mã hoặc tên thể loại đã tồn tại.");
         }
 
         public void DeleteCategory(int id)
@@ -372,14 +378,6 @@ namespace BookStore.BLL
         public SalesService Sales { get; private set; }
         public ReportService Reports { get; private set; }
         public UserService Users { get; private set; }
-
-        /// <summary>Dùng tệp SQLite, tự tạo từ script nếu chưa có.</summary>
-        public static AppServices ForSqlite(string databasePath, string scriptFolder)
-        {
-            var database = Database.Sqlite(databasePath);
-            database.EnsureCreated(scriptFolder);
-            return new AppServices(database);
-        }
 
         /// <summary>Dùng SQL Server đã được tạo bằng BookStore_SQLServer.sql.</summary>
         public static AppServices ForSqlServer(string connectionString)
