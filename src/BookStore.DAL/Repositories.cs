@@ -45,33 +45,33 @@ namespace BookStore.DAL
 
         public User FindByUsername(string username)
         {
-            var list = Query("SELECT * FROM Users WHERE Username = ?", Map, username);
+            var list = Query("SELECT [MaNguoiDung] AS UserId, [TenDangNhap] AS Username, [MatKhauBam] AS PasswordHash, [HoTen] AS FullName, [MaVaiTro] AS RoleId, [DangHoatDong] AS IsActive FROM NguoiDung WHERE [TenDangNhap] = ?", Map, username);
             return list.Count == 0 ? null : list[0];
         }
 
         public User Find(int userId)
         {
-            var list = Query("SELECT * FROM Users WHERE UserId = ?", Map, userId);
+            var list = Query("SELECT [MaNguoiDung] AS UserId, [TenDangNhap] AS Username, [MatKhauBam] AS PasswordHash, [HoTen] AS FullName, [MaVaiTro] AS RoleId, [DangHoatDong] AS IsActive FROM NguoiDung WHERE [MaNguoiDung] = ?", Map, userId);
             return list.Count == 0 ? null : list[0];
         }
 
-        public List<User> GetAll() { return Query("SELECT * FROM Users ORDER BY Username", Map); }
+        public List<User> GetAll() { return Query("SELECT [MaNguoiDung] AS UserId, [TenDangNhap] AS Username, [MatKhauBam] AS PasswordHash, [HoTen] AS FullName, [MaVaiTro] AS RoleId, [DangHoatDong] AS IsActive FROM NguoiDung ORDER BY [TenDangNhap]", Map); }
 
         public int Add(User u)
         {
-            return Insert("INSERT INTO Users(Username, PasswordHash, FullName, RoleId, IsActive) VALUES(?,?,?,?,?)",
+            return Insert("INSERT INTO NguoiDung([TenDangNhap], [MatKhauBam], [HoTen], [MaVaiTro], [DangHoatDong]) VALUES(?,?,?,?,?)",
                 u.Username, u.PasswordHash, u.FullName, u.Role, u.IsActive);
         }
 
         public void Update(User u)
         {
-            Execute("UPDATE Users SET FullName = ?, RoleId = ?, IsActive = ? WHERE UserId = ?",
+            Execute("UPDATE NguoiDung SET [HoTen] = ?, [MaVaiTro] = ?, [DangHoatDong] = ? WHERE [MaNguoiDung] = ?",
                 u.FullName, u.Role, u.IsActive, u.UserId);
         }
 
         public void SetPassword(int userId, string hash)
         {
-            Execute("UPDATE Users SET PasswordHash = ? WHERE UserId = ?", hash, userId);
+            Execute("UPDATE NguoiDung SET [MatKhauBam] = ? WHERE [MaNguoiDung] = ?", hash, userId);
         }
     }
 
@@ -81,11 +81,11 @@ namespace BookStore.DAL
 
         public List<Category> GetAll()
         {
-            return Query("SELECT * FROM Categories ORDER BY Name",
+            return Query("SELECT [MaTheLoai] AS CategoryId, [TenTheLoai] AS Name FROM TheLoai ORDER BY [TenTheLoai]",
                 delegate(Row r) { return new Category { CategoryId = r.Int("CategoryId"), Name = r.Text("Name") }; });
         }
 
-        public int Add(string name) { return Insert("INSERT INTO Categories(Name) VALUES(?)", name); }
+        public int Add(string name) { return Insert("INSERT INTO TheLoai([TenTheLoai]) VALUES(?)", name); }
 
         public void Update(int oldId, int newId, string name)
         {
@@ -93,32 +93,32 @@ namespace BookStore.DAL
             {
                 db.InTransaction(delegate
                 {
-                    if (db.Scalar("SELECT COUNT(*) AS v FROM Categories WHERE CategoryId = ?", oldId) == 0)
+                    if (db.Scalar("SELECT COUNT(*) AS v FROM TheLoai WHERE [MaTheLoai] = ?", oldId) == 0)
                         throw new DataException(0, "Không tìm thấy thể loại.");
 
                     if (oldId == newId)
                     {
-                        db.Execute("UPDATE Categories SET Name = ? WHERE CategoryId = ?", name, oldId);
+                        db.Execute("UPDATE TheLoai SET [TenTheLoai] = ? WHERE [MaTheLoai] = ?", name, oldId);
                         return;
                     }
 
-                    db.Execute("SET IDENTITY_INSERT dbo.Categories ON");
+                    db.Execute("SET IDENTITY_INSERT dbo.TheLoai ON");
                     try
                     {
-                        db.Execute("INSERT INTO dbo.Categories(CategoryId, Name) VALUES(?, ?)", newId, name);
-                        db.Execute("UPDATE dbo.Books SET CategoryId = ? WHERE CategoryId = ?", newId, oldId);
-                        db.Execute("DELETE FROM dbo.Categories WHERE CategoryId = ?", oldId);
+                        db.Execute("INSERT INTO dbo.TheLoai([MaTheLoai], [TenTheLoai]) VALUES(?, ?)", newId, name);
+                        db.Execute("UPDATE dbo.Sach SET [MaTheLoai] = ? WHERE [MaTheLoai] = ?", newId, oldId);
+                        db.Execute("DELETE FROM dbo.TheLoai WHERE [MaTheLoai] = ?", oldId);
                     }
-                    finally { db.Execute("SET IDENTITY_INSERT dbo.Categories OFF"); }
+                    finally { db.Execute("SET IDENTITY_INSERT dbo.TheLoai OFF"); }
                 });
             }
         }
 
-        public void Delete(int id) { Execute("DELETE FROM Categories WHERE CategoryId = ?", id); }
+        public void Delete(int id) { Execute("DELETE FROM TheLoai WHERE [MaTheLoai] = ?", id); }
 
         public bool HasBooks(int id)
         {
-            return Scalar("SELECT COUNT(*) AS v FROM Books WHERE CategoryId = ?", id) > 0;
+            return Scalar("SELECT COUNT(*) AS v FROM Sach WHERE [MaTheLoai] = ?", id) > 0;
         }
     }
 
@@ -137,13 +137,14 @@ namespace BookStore.DAL
         }
 
         private const string Select =
-            "SELECT b.*, c.Name AS CategoryName FROM Books b JOIN Categories c ON c.CategoryId = b.CategoryId " +
-            "WHERE b.IsActive = 1";
+            "SELECT b.[MaSachId] AS BookId, b.[MaSach] AS Code, b.[TenSach] AS Title, b.[TacGia] AS Author, b.[NhaXuatBan] AS Publisher, " +
+            "b.[MaTheLoai] AS CategoryId, c.[TenTheLoai] AS CategoryName, b.[GiaBan] AS SalePrice, b.[SoLuongTon] AS Quantity " +
+            "FROM Sach b JOIN TheLoai c ON c.[MaTheLoai] = b.[MaTheLoai] WHERE b.[DangKinhDoanh] = 1";
 
         /// <summary>Lấy sách đang kinh doanh, có thể lọc theo thể loại (0 = tất cả) và từ khóa.</summary>
         public List<Book> Search(string keyword, int categoryId)
         {
-            var all = Query(Select + " AND (? = 0 OR b.CategoryId = ?) ORDER BY b.Code", Map, categoryId, categoryId);
+            var all = Query(Select + " AND (? = 0 OR b.[MaTheLoai] = ?) ORDER BY b.[MaSach]", Map, categoryId, categoryId);
             if (string.IsNullOrWhiteSpace(keyword)) return all;
             // Lọc trong C# để tìm kiếm không phân biệt hoa/thường với chữ có dấu.
             string k = keyword.Trim();
@@ -160,21 +161,21 @@ namespace BookStore.DAL
 
         public Book Find(int bookId)
         {
-            var list = Query(Select + " AND b.BookId = ?", Map, bookId);
+            var list = Query(Select + " AND b.[MaSachId] = ?", Map, bookId);
             return list.Count == 0 ? null : list[0];
         }
 
         public int Add(Book b)
         {
             // Số lượng luôn bắt đầu từ 0, chỉ tăng qua phiếu nhập
-            return Insert("INSERT INTO Books(Code, Title, Author, Publisher, CategoryId, SalePrice) VALUES(?,?,?,?,?,?)",
+            return Insert("INSERT INTO Sach([MaSach], [TenSach], [TacGia], [NhaXuatBan], [MaTheLoai], [GiaBan]) VALUES(?,?,?,?,?,?)",
                 b.Code, b.Title, b.Author, b.Publisher, b.CategoryId, b.SalePrice);
         }
 
         /// <summary>Cập nhật thông tin mô tả (không đụng tới giá và số lượng).</summary>
         public void Update(Book b)
         {
-            Execute("UPDATE Books SET Code = ?, Title = ?, Author = ?, Publisher = ?, CategoryId = ? WHERE BookId = ?",
+            Execute("UPDATE Sach SET [MaSach] = ?, [TenSach] = ?, [TacGia] = ?, [NhaXuatBan] = ?, [MaTheLoai] = ? WHERE [MaSachId] = ?",
                 b.Code, b.Title, b.Author, b.Publisher, b.CategoryId, b.BookId);
         }
 
@@ -184,10 +185,10 @@ namespace BookStore.DAL
             {
                 db.InTransaction(delegate
                 {
-                    long old = db.Scalar("SELECT SalePrice AS v FROM Books WHERE BookId = ?", bookId);
+                    long old = db.Scalar("SELECT [GiaBan] AS v FROM Sach WHERE [MaSachId] = ?", bookId);
                     if (old == newPrice) return;
-                    db.Execute("UPDATE Books SET SalePrice = ? WHERE BookId = ?", newPrice, bookId);
-                    db.Execute("INSERT INTO PriceHistory(BookId, OldPrice, NewPrice, ChangedAt, UserId) VALUES(?,?,?,?,?)",
+                    db.Execute("UPDATE Sach SET [GiaBan] = ? WHERE [MaSachId] = ?", newPrice, bookId);
+                    db.Execute("INSERT INTO LichSuGia([MaSachId], [GiaCu], [GiaMoi], [ThoiGianThayDoi], [MaNguoiDung]) VALUES(?,?,?,?,?)",
                         bookId, old, newPrice, at, userId);
                 });
             }
@@ -201,10 +202,10 @@ namespace BookStore.DAL
                 db.InTransaction(delegate
                 {
                     long used = db.Scalar(
-                        "SELECT (SELECT COUNT(*) FROM InvoiceDetails WHERE BookId = ?) + " +
-                        "(SELECT COUNT(*) FROM ImportDetails WHERE BookId = ?) AS v", bookId, bookId);
-                    db.Execute(used > 0 ? "UPDATE Books SET IsActive = 0 WHERE BookId = ?"
-                                        : "DELETE FROM Books WHERE BookId = ?", bookId);
+                        "SELECT (SELECT COUNT(*) FROM ChiTietHoaDon WHERE [MaSachId] = ?) + " +
+                        "(SELECT COUNT(*) FROM ChiTietPhieuNhap WHERE [MaSachId] = ?) AS v", bookId, bookId);
+                    db.Execute(used > 0 ? "UPDATE Sach SET [DangKinhDoanh] = 0 WHERE [MaSachId] = ?"
+                                        : "DELETE FROM Sach WHERE [MaSachId] = ?", bookId);
                 });
             }
         }
@@ -216,7 +217,7 @@ namespace BookStore.DAL
 
         public List<Supplier> GetAll()
         {
-            return Query("SELECT * FROM Suppliers ORDER BY Name", delegate(Row r)
+            return Query("SELECT [MaNhaCungCap] AS SupplierId, [TenNhaCungCap] AS Name, [SoDienThoai] AS Phone, [DiaChi] AS Address FROM NhaCungCap ORDER BY [TenNhaCungCap]", delegate(Row r)
             {
                 return new Supplier
                 {
@@ -228,7 +229,7 @@ namespace BookStore.DAL
 
         public int Add(Supplier s)
         {
-            return Insert("INSERT INTO Suppliers(Name, Phone, Address) VALUES(?,?,?)", s.Name, s.Phone, s.Address);
+            return Insert("INSERT INTO NhaCungCap([TenNhaCungCap], [SoDienThoai], [DiaChi]) VALUES(?,?,?)", s.Name, s.Phone, s.Address);
         }
     }
 
@@ -244,14 +245,14 @@ namespace BookStore.DAL
             {
                 db.InTransaction(delegate
                 {
-                    id = db.Insert("INSERT INTO ImportReceipts(SupplierId, UserId, CreatedAt, TotalAmount) VALUES(?,?,?,?)",
+                    id = db.Insert("INSERT INTO PhieuNhap([MaNhaCungCap], [MaNguoiDung], [NgayTao], [TongTien]) VALUES(?,?,?,?)",
                         receipt.SupplierId, receipt.UserId, receipt.CreatedAt, receipt.TotalAmount);
                     foreach (var line in receipt.Lines)
                     {
-                        if (db.Execute("UPDATE Books SET Quantity = Quantity + ? WHERE BookId = ? AND IsActive = 1",
+                        if (db.Execute("UPDATE Sach SET [SoLuongTon] = [SoLuongTon] + ? WHERE [MaSachId] = ? AND [DangKinhDoanh] = 1",
                                 line.Quantity, line.BookId) != 1)
                             throw new DataException(0, "Sách không tồn tại hoặc đã ngừng kinh doanh.");
-                        db.Execute("INSERT INTO ImportDetails(ReceiptId, BookId, Quantity, UnitCost) VALUES(?,?,?,?)",
+                        db.Execute("INSERT INTO ChiTietPhieuNhap([MaPhieuNhap], [MaSachId], [SoLuong], [DonGiaNhap]) VALUES(?,?,?,?)",
                             id, line.BookId, line.Quantity, line.UnitPrice);
                     }
                 });
@@ -262,9 +263,10 @@ namespace BookStore.DAL
         public List<ImportReceipt> GetAll()
         {
             return Query(
-                "SELECT r.*, s.Name AS SupplierName, u.FullName AS UserName FROM ImportReceipts r " +
-                "JOIN Suppliers s ON s.SupplierId = r.SupplierId JOIN Users u ON u.UserId = r.UserId " +
-                "ORDER BY r.ReceiptId DESC",
+                "SELECT r.[MaPhieuNhap] AS ReceiptId, r.[MaNhaCungCap] AS SupplierId, s.[TenNhaCungCap] AS SupplierName, " +
+                "r.[MaNguoiDung] AS UserId, u.[HoTen] AS UserName, r.[NgayTao] AS CreatedAt, r.[TongTien] AS TotalAmount " +
+                "FROM PhieuNhap r JOIN NhaCungCap s ON s.[MaNhaCungCap] = r.[MaNhaCungCap] " +
+                "JOIN NguoiDung u ON u.[MaNguoiDung] = r.[MaNguoiDung] ORDER BY r.[MaPhieuNhap] DESC",
                 delegate(Row r)
                 {
                     return new ImportReceipt
@@ -279,8 +281,9 @@ namespace BookStore.DAL
         public List<LineItem> GetLines(int receiptId)
         {
             return Query(
-                "SELECT d.BookId, b.Title, d.Quantity, d.UnitCost AS Price FROM ImportDetails d " +
-                "JOIN Books b ON b.BookId = d.BookId WHERE d.ReceiptId = ? ORDER BY b.Title",
+                "SELECT d.[MaSachId] AS BookId, b.[TenSach] AS Title, d.[SoLuong] AS Quantity, d.[DonGiaNhap] AS Price " +
+                "FROM ChiTietPhieuNhap d JOIN Sach b ON b.[MaSachId] = d.[MaSachId] " +
+                "WHERE d.[MaPhieuNhap] = ? ORDER BY b.[TenSach]",
                 LineMapper.Map, receiptId);
         }
     }
@@ -310,18 +313,18 @@ namespace BookStore.DAL
                 db.InTransaction(delegate
                 {
                     id = db.Insert(
-                        "INSERT INTO Invoices(UserId, CustomerName, CreatedAt, TotalAmount, PaymentMethod, AmountPaid, ChangeAmount) " +
+                        "INSERT INTO HoaDon([MaNguoiDung], [TenKhachHang], [NgayTao], [TongTien], [PhuongThucThanhToan], [TienKhachDua], [TienThua]) " +
                         "VALUES(?,?,?,?,?,?,?)",
                         invoice.UserId, invoice.CustomerName, invoice.CreatedAt, invoice.TotalAmount,
                         invoice.PaymentMethod, invoice.AmountPaid, invoice.ChangeAmount);
                     foreach (var line in invoice.Lines)
                     {
                         if (db.Execute(
-                                "UPDATE Books SET Quantity = Quantity - ? WHERE BookId = ? AND IsActive = 1 AND Quantity >= ? AND SalePrice = ?",
+                                "UPDATE Sach SET [SoLuongTon] = [SoLuongTon] - ? WHERE [MaSachId] = ? AND [DangKinhDoanh] = 1 AND [SoLuongTon] >= ? AND [GiaBan] = ?",
                                 line.Quantity, line.BookId, line.Quantity, line.UnitPrice) != 1)
                             throw new DataException(0,
                                 "Không đủ tồn kho hoặc giá vừa thay đổi: " + line.BookTitle + ". Hãy tải lại danh sách sách.");
-                        db.Execute("INSERT INTO InvoiceDetails(InvoiceId, BookId, Quantity, UnitPrice) VALUES(?,?,?,?)",
+                        db.Execute("INSERT INTO ChiTietHoaDon([MaHoaDon], [MaSachId], [SoLuong], [DonGiaBan]) VALUES(?,?,?,?)",
                             id, line.BookId, line.Quantity, line.UnitPrice);
                     }
                 });
@@ -341,17 +344,21 @@ namespace BookStore.DAL
         }
 
         private const string Select =
-            "SELECT i.*, u.FullName AS UserName FROM Invoices i JOIN Users u ON u.UserId = i.UserId";
+            "SELECT i.[MaHoaDon] AS InvoiceId, i.[MaNguoiDung] AS UserId, u.[HoTen] AS UserName, " +
+            "i.[TenKhachHang] AS CustomerName, i.[NgayTao] AS CreatedAt, i.[TongTien] AS TotalAmount, " +
+            "i.[PhuongThucThanhToan] AS PaymentMethod, i.[TienKhachDua] AS AmountPaid, i.[TienThua] AS ChangeAmount " +
+            "FROM HoaDon i JOIN NguoiDung u ON u.[MaNguoiDung] = i.[MaNguoiDung]";
 
-        public List<Invoice> GetAll() { return Query(Select + " ORDER BY i.InvoiceId DESC", Map); }
+        public List<Invoice> GetAll() { return Query(Select + " ORDER BY i.[MaHoaDon] DESC", Map); }
 
         public Invoice Find(int invoiceId)
         {
-            var list = Query(Select + " WHERE i.InvoiceId = ?", Map, invoiceId);
+            var list = Query(Select + " WHERE i.[MaHoaDon] = ?", Map, invoiceId);
             if (list.Count == 0) return null;
             list[0].Lines = Query(
-                "SELECT d.BookId, b.Title, d.Quantity, d.UnitPrice AS Price FROM InvoiceDetails d " +
-                "JOIN Books b ON b.BookId = d.BookId WHERE d.InvoiceId = ? ORDER BY b.Title",
+                "SELECT d.[MaSachId] AS BookId, b.[TenSach] AS Title, d.[SoLuong] AS Quantity, d.[DonGiaBan] AS Price " +
+                "FROM ChiTietHoaDon d JOIN Sach b ON b.[MaSachId] = d.[MaSachId] " +
+                "WHERE d.[MaHoaDon] = ? ORDER BY b.[TenSach]",
                 LineMapper.Map, invoiceId);
             return list[0];
         }
@@ -365,10 +372,10 @@ namespace BookStore.DAL
         public List<RevenueRow> Revenue(DateTime from, DateTime toExclusive, bool byMonth)
         {
             int length = byMonth ? 7 : 10;
-            string period = "CONVERT(CHAR(" + length + "), CreatedAt, 23)";
+            string period = "CONVERT(CHAR(" + length + "), [NgayTao], 23)";
             return Query(
-                "SELECT " + period + " AS Period, COUNT(*) AS Cnt, SUM(TotalAmount) AS Revenue " +
-                "FROM Invoices WHERE CreatedAt >= ? AND CreatedAt < ? GROUP BY " + period + " ORDER BY Period",
+                "SELECT " + period + " AS Period, COUNT(*) AS Cnt, SUM([TongTien]) AS Revenue " +
+                "FROM HoaDon WHERE [NgayTao] >= ? AND [NgayTao] < ? GROUP BY " + period + " ORDER BY Period",
                 delegate(Row r)
                 {
                     return new RevenueRow { Period = r.Text("Period"), InvoiceCount = r.Int("Cnt"), Revenue = r.Long("Revenue") };
@@ -378,9 +385,10 @@ namespace BookStore.DAL
         public List<StockRow> Stock(int maxQuantity)
         {
             return Query(
-                "SELECT b.Code, b.Title, c.Name AS CategoryName, b.Quantity, b.SalePrice, b.Quantity * b.SalePrice AS StockValue " +
-                "FROM Books b JOIN Categories c ON c.CategoryId = b.CategoryId " +
-                "WHERE b.IsActive = 1 AND b.Quantity <= ? ORDER BY b.Quantity, b.Code",
+                "SELECT b.[MaSach] AS Code, b.[TenSach] AS Title, c.[TenTheLoai] AS CategoryName, b.[SoLuongTon] AS Quantity, " +
+                "b.[GiaBan] AS SalePrice, b.[SoLuongTon] * b.[GiaBan] AS StockValue " +
+                "FROM Sach b JOIN TheLoai c ON c.[MaTheLoai] = b.[MaTheLoai] " +
+                "WHERE b.[DangKinhDoanh] = 1 AND b.[SoLuongTon] <= ? ORDER BY b.[SoLuongTon], b.[MaSach]",
                 delegate(Row r)
                 {
                     return new StockRow
@@ -394,10 +402,10 @@ namespace BookStore.DAL
         public List<BestSellerRow> BestSellers(DateTime from, DateTime toExclusive, int top)
         {
             return Query(
-                "SELECT TOP (?) b.Code, b.Title, SUM(d.Quantity) AS Sold, SUM(d.Quantity * d.UnitPrice) AS Revenue " +
-                "FROM InvoiceDetails d JOIN Invoices i ON i.InvoiceId = d.InvoiceId JOIN Books b ON b.BookId = d.BookId " +
-                "WHERE i.CreatedAt >= ? AND i.CreatedAt < ? GROUP BY b.BookId, b.Code, b.Title " +
-                "ORDER BY Sold DESC, Revenue DESC, b.Code",
+                "SELECT TOP (?) b.[MaSach] AS Code, b.[TenSach] AS Title, SUM(d.[SoLuong]) AS Sold, SUM(d.[SoLuong] * d.[DonGiaBan]) AS Revenue " +
+                "FROM ChiTietHoaDon d JOIN HoaDon i ON i.[MaHoaDon] = d.[MaHoaDon] JOIN Sach b ON b.[MaSachId] = d.[MaSachId] " +
+                "WHERE i.[NgayTao] >= ? AND i.[NgayTao] < ? GROUP BY b.[MaSachId], b.[MaSach], b.[TenSach] " +
+                "ORDER BY Sold DESC, Revenue DESC, b.[MaSach]",
                 delegate(Row r)
                 {
                     return new BestSellerRow

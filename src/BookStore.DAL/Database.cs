@@ -18,7 +18,7 @@ namespace BookStore.DAL
         {
             using (var db = Open())
             {
-                if (db.Scalar("SELECT COUNT(*) AS v FROM sys.tables WHERE name = 'Users'") == 0)
+                if (db.Scalar("SELECT COUNT(*) AS v FROM sys.tables WHERE name = 'NguoiDung'") == 0)
                     throw new DataException(0, "CSDL chưa có bảng. Hãy chạy file BookStore_SQLServer.sql bằng SSMS trước.");
             }
         }
